@@ -5,7 +5,8 @@ import { cn } from "@/shared/lib/cn";
 import { CARD_CONFIGS, type CardType } from "../constants";
 
 const cardVariants = cva(
-  "flex flex-col xs:flex-row items-center md:p-4 md:gap-4 bg-white rounded-2xl shadow-xs w-full p-2 gap-2"
+  // lg: PC 오른쪽 좁은 칸에 3개가 들어가도록 아이콘을 위로 올림
+  "flex flex-col xs:flex-row items-center md:p-4 md:gap-4 lg:flex-col lg:items-start lg:gap-2 bg-white rounded-2xl shadow-xs w-full p-2 gap-2"
 );
 
 interface DashboardCardProps extends React.HTMLAttributes<HTMLDivElement> {
