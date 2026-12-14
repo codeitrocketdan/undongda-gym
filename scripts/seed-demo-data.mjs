@@ -5,7 +5,7 @@
  * 여러 번 실행해도 모자란 만큼만 채우므로 안전하다.
  *
  * 하는 일
- * 날짜는 모두 한국 시간 기준이고, 내일부터 KEEP_MONTHS_AFTER달 뒤 말일까지 하루 단위로 채운다.
+ * 날짜는 모두 한국 시간 기준이고, 내일부터 CREATE_AHEAD_DAYS일 뒤까지 하루 단위로 채운다.
  *
  * 0. 보조 계정(운동러1~3)이 없으면 가입시킨다.
  * 1. 날마다 '모집 중' 다짐이 OPEN_PER_DAY만큼 있는지 확인하고, 모자라면 만든다. (방문자용)
@@ -17,13 +17,20 @@
  *    - 백엔드는 참여자가 정원에 도달하면 개설 확정(confirmedAt)을 한다.
  *    - 개설 확정된 다짐만 통계 카드·캘린더에서 '완료'로 집계되므로,
  *      만든 사람 + 운동러 + 테스트 계정이 정원을 딱 채우게 만든다.
- * 3. 테스트 계정이 참여해 끝난 다짐 중 후기가 없는 것에 후기를 남긴다.
- * 4. 준비한 게시글(POST_POOL) 중 아직 안 올린 글을 POSTS_PER_RUN개 올린다.
- * 5. 운동러는 테스트 계정 글에, 테스트 계정은 다른 사람 글에 댓글을 단다.
- * 6. 보관 기간(KEEP_MONTHS_BEFORE달 전 1일)보다 오래된 다짐을 지운다.
+ *    - 참여하는 순간 개설 확정 알림이 오므로 멀리까지 만들지 않는다 (2주).
+ *    방문자용 다짐에는 운동러 0~2명이 함께 참여해 인원이 자연스럽게 보이게 한다.
+ * 3. 테스트 계정이 앞으로의 다짐을 FAVORITE_TARGET개 찜해 두게 한다.
+ * 4. 끝난 다짐에 후기를 남긴다.
+ *    - 테스트 계정: 가장 최근 KEEP_UNREVIEWED개는 방문자가 직접 써 보도록 남긴다.
+ *    - 운동러: 함께 참여한 다짐에 3~5점 후기.
+ * 5. 준비한 게시글(POST_POOL) 중 아직 안 올린 글을 POSTS_PER_RUN개 올린다.
+ * 6. 운동러는 테스트 계정 글에, 테스트 계정은 다른 사람 글에 댓글·좋아요를 단다.
+ * 7. 보관 기간(KEEP_MONTHS_BEFORE달 전 1일)보다 오래된 다짐을 지운다.
  *    - 이 스크립트가 만든 다짐(SEED_SINCE 이후 보조·테스트·관리자 계정이 만든 것)만 지운다.
  *      팀이 개발 때 만든 기존 데이터는 건드리지 않는다.
  *    - 삭제 API는 주최자만 쓸 수 있고, 참가자·리뷰·찜까지 함께 완전히 지운다 (API 문서 확인).
+ * 8. 테스트 계정 알림 중 '모임 삭제' 알림과 NOTIFICATION_KEEP_DAYS일보다 오래된 알림을 지운다.
+ *    (다짐을 지우면 참여자에게 '모임 삭제' 알림이 가기 때문)
  *
  * 실행
  *   SEED_ADMIN_EMAIL=... SEED_ADMIN_PASSWORD=... \
@@ -39,9 +46,10 @@ const API_URL =
   "https://together-dallaem-api.vercel.app/rocket";
 const DRY_RUN = process.env.DRY_RUN === "1";
 
-// 데이터 보관 범위: 지난 2달 ~ 이번 달 ~ 다음 2달
+// 지난 2달 1일보다 오래된 다짐은 지운다
 const KEEP_MONTHS_BEFORE = 2;
-const KEEP_MONTHS_AFTER = 2;
+// 내일부터 며칠 뒤까지 다짐을 만들지 (매주 실행되므로 2주면 한 번 빠져도 1주 여유)
+const CREATE_AHEAD_DAYS = 14;
 // 이 날짜 이후에 만들어진 다짐만 이 스크립트가 만든 것으로 보고 지운다
 const SEED_SINCE = new Date("2026-12-14T00:00:00+09:00");
 // 날마다 유지할 '모집 중' 다짐 수 (방문자가 직접 참여해 볼 수 있는 다짐)
@@ -60,8 +68,20 @@ const HELPERS = [1, 2, 3].map((n) => ({
   name: `운동러${n}`,
   email: `undongreo${n}@example.com`,
 }));
-// 한 번 실행에 남길 후기 수 상한
+// 방문자용 다짐에 함께 참여할 운동러 수 (인원이 전부 1명이면 썰렁해서)
+const OPEN_COMPANIONS = { min: 0, max: 2 };
+// 테스트 계정이 찜해 둘 앞으로의 다짐 수, 한 번 실행에 새로 찜할 상한
+const FAVORITE_TARGET = 4;
+const FAVORITES_PER_RUN = 2;
+// 테스트 계정 후기: 한 번 실행 상한, 방문자가 직접 써 보도록 남겨 둘 최근 다짐 수
 const REVIEW_LIMIT = 5;
+const KEEP_UNREVIEWED = 2;
+// 운동러 한 명이 한 번 실행에 남길 후기 수
+const HELPER_REVIEW_LIMIT = 2;
+// 계정마다 한 번 실행에 누를 게시글 좋아요 수
+const LIKES_PER_ACCOUNT = 1;
+// 테스트 계정 알림을 며칠치 남길지
+const NOTIFICATION_KEEP_DAYS = 14;
 // 생성 화면과 같은 값 (src/features/create-dagym/constants)
 const REGISTRATION_END_HOURS_BEFORE = 2;
 // 수업 시작 시각 후보 (한국 시간)
@@ -226,6 +246,24 @@ async function call(path, { token, method = "GET", body } = {}) {
   return data;
 }
 
+// 실패해도 멈추지 않는 쓰기 (이미 찜·좋아요·후기한 경우 409 등). 4xx는 건너뛰고 5xx는 멈춘다
+async function tryWrite(label, path, options, { quiet = false } = {}) {
+  if (DRY_RUN) {
+    if (!quiet) console.log(`[DRY_RUN] ${label}`);
+    return null;
+  }
+  try {
+    const data = await call(path, options);
+    if (!quiet) console.log(`✔ ${label}`);
+    await new Promise((resolve) => setTimeout(resolve, WRITE_INTERVAL_MS));
+    return data;
+  } catch (error) {
+    if (error.status >= 500 || !error.status) throw error;
+    console.log(`- ${label} 건너뜀 (${error.status})`);
+    return null;
+  }
+}
+
 // 쓰기 요청은 DRY_RUN이면 보내지 않고 출력만 한다
 async function write(label, path, options) {
   if (DRY_RUN) {
@@ -324,14 +362,13 @@ function buildMeetingBody(template, dateTime, capacity) {
 async function main() {
   const now = new Date();
   const todayKey = kstDateKey(now);
-  // 보관 범위: 지난 2달 1일 ~ 다음 2달 말일
+  // 보관 시작: 지난 2달 1일 / 생성 끝: 오늘부터 CREATE_AHEAD_DAYS일 뒤
   const keepFromKey = kstMonthStartKey(todayKey, -KEEP_MONTHS_BEFORE);
-  const keepUntilKey = addDaysToKey(
-    kstMonthStartKey(todayKey, KEEP_MONTHS_AFTER + 1),
-    -1
-  );
+  const createUntilKey = addDaysToKey(todayKey, CREATE_AHEAD_DAYS);
   console.log(`API: ${API_URL}${DRY_RUN ? " (DRY_RUN)" : ""}`);
-  console.log(`보관 범위: ${keepFromKey} ~ ${keepUntilKey} (오늘 ${todayKey})`);
+  console.log(
+    `오늘 ${todayKey} / 생성 ~${createUntilKey} / 보관 ${keepFromKey}~`
+  );
 
   const admin = {
     name: "관리자",
@@ -358,6 +395,8 @@ async function main() {
       token: await ensureAccount(helper, helperPassword),
     });
   }
+  // DRY_RUN에서 아직 가입 전인 운동러는 토큰이 없어 조회를 건너뛴다
+  const activeHelpers = helpers.filter((h) => h.token);
 
   const types = await call("/meeting-types");
   const categoryOf = Object.fromEntries(
@@ -376,11 +415,11 @@ async function main() {
   const pickHost = (category) =>
     category === "regular" ? admin : pick([member, ...helpers]);
 
-  // 내일부터 보관 범위 끝까지 (오늘 다짐은 모집 마감이 곧이라 만들지 않음)
+  // 내일부터 CREATE_AHEAD_DAYS일 뒤까지 (오늘 다짐은 모집 마감이 곧이라 만들지 않음)
   const days = [];
   for (
     let key = addDaysToKey(todayKey, 1);
-    key <= keepUntilKey;
+    key <= createUntilKey;
     key = addDaysToKey(key, 1)
   ) {
     days.push(key);
@@ -407,22 +446,37 @@ async function main() {
           break;
         }
         const host = pickHost(category);
-        const dateTime = randomTimeOn(key);
         const capacity = randomInt(OPEN_CAPACITY.min, OPEN_CAPACITY.max);
-        await write(
+        const created = await write(
           `${key} ${template.name} 생성 (${host.name}, 정원 ${capacity})`,
           "/meetings",
           {
             token: host.token,
             method: "POST",
-            body: buildMeetingBody(template, dateTime, capacity),
+            body: buildMeetingBody(template, randomTimeOn(key), capacity),
           }
         );
+
+        // 인원이 전부 1명이면 썰렁하니 운동러 0~2명이 함께 참여
+        const companions = shuffle(helpers.filter((h) => h !== host)).slice(
+          0,
+          randomInt(OPEN_COMPANIONS.min, OPEN_COMPANIONS.max)
+        );
+        for (const companion of companions) {
+          await tryWrite(
+            `  └ ${companion.name} 참여`,
+            `/meetings/${created?.id ?? "(새 다짐)"}/join`,
+            { token: companion.token, method: "POST" }
+          );
+        }
+        // 아래 찜 단계의 후보가 되게 목록에 넣는다
+        if (created?.id) meetings.push(created);
       }
     }
   }
 
   // 2. 테스트 계정이 날마다 참여한 '확정 다짐' 채우기 (연속 다짐 유지)
+  //    참여하는 순간 개설 확정 알림이 오므로, 2주 앞까지만 만들어 알림이 한꺼번에 몰리지 않게 한다
   console.log("\n# 테스트 계정 매일 참여 (개설 확정)");
   const me = await call("/users/me", { token: member.token });
   const myMeetings = await fetchAll("/users/me/meetings", member.token);
@@ -473,9 +527,46 @@ async function main() {
     }
   }
 
-  // 3. 끝난 다짐에 후기 남기기
+  // 3. 찜: 앞으로 있을 다짐 중 찜이 FAVORITE_TARGET개 되도록 모집 중 다짐을 찜한다
+  console.log("\n# 찜");
+  const favorites = await fetchAll("/favorites", member.token);
+  const favoritedIds = new Set(favorites.map((f) => f.meetingId));
+  const upcomingFavorites = favorites.filter(
+    (f) => new Date(f.meeting.dateTime) > now
+  ).length;
+  const favoriteCandidates = shuffle(
+    meetings.filter(
+      (m) =>
+        !favoritedIds.has(m.id) &&
+        m.hostId !== me.id &&
+        isOpen(m, now) &&
+        kstDateKey(m.dateTime) <= createUntilKey &&
+        TEMPLATE_NAME.test(m.name)
+    )
+  );
+  const favoriteCount = Math.min(
+    Math.max(FAVORITE_TARGET - upcomingFavorites, 0),
+    FAVORITES_PER_RUN
+  );
+  if (favoriteCount === 0) {
+    console.log(`앞으로 찜 ${upcomingFavorites}개, 충분함`);
+  } else if (favoriteCandidates.length === 0) {
+    // DRY_RUN에서는 위에서 새 다짐을 만들지 않으므로 후보가 비어 있을 수 있다
+    console.log("찜할 모집 중 다짐 없음");
+  }
+  for (const meeting of favoriteCandidates.slice(0, favoriteCount)) {
+    await tryWrite(
+      `${kstDateKey(meeting.dateTime)} ${meeting.name} 찜`,
+      `/meetings/${meeting.id}/favorites`,
+      { token: member.token, method: "POST" }
+    );
+  }
+
+  // 4. 후기
+  //    - 테스트 계정: 가장 최근에 끝난 KEEP_UNREVIEWED개는 남겨 방문자가 직접 써 볼 수 있게
+  //    - 운동러: 함께 참여한 다짐에 후기 (후기 페이지·평점 통계가 테스트 계정 것만이 되지 않게)
   console.log("\n# 후기");
-  const toReview = myMeetings
+  const memberToReview = myMeetings
     .filter(
       (m) =>
         m.isCompleted &&
@@ -483,17 +574,42 @@ async function main() {
         !m.canceledAt &&
         TEMPLATE_NAME.test(m.name)
     )
-    .slice(0, REVIEW_LIMIT);
-
-  for (const meeting of toReview) {
-    await write(`${meeting.name} 후기`, `/meetings/${meeting.id}/reviews`, {
-      token: member.token,
-      method: "POST",
-      body: { score: randomInt(4, 5), comment: pick(REVIEW_COMMENTS) },
-    });
+    .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime))
+    .slice(KEEP_UNREVIEWED, KEEP_UNREVIEWED + REVIEW_LIMIT);
+  for (const meeting of memberToReview) {
+    await tryWrite(
+      `테스트 계정 → ${meeting.name} 후기`,
+      `/meetings/${meeting.id}/reviews`,
+      {
+        token: member.token,
+        method: "POST",
+        body: { score: randomInt(4, 5), comment: pick(REVIEW_COMMENTS) },
+      }
+    );
+  }
+  for (const helper of activeHelpers) {
+    const toReview = (
+      await fetchAll(
+        "/users/me/meetings?completed=true&reviewed=false",
+        helper.token
+      )
+    )
+      .filter((m) => !m.canceledAt && TEMPLATE_NAME.test(m.name))
+      .slice(0, HELPER_REVIEW_LIMIT);
+    for (const meeting of toReview) {
+      await tryWrite(
+        `${helper.name} → ${meeting.name} 후기`,
+        `/meetings/${meeting.id}/reviews`,
+        {
+          token: helper.token,
+          method: "POST",
+          body: { score: randomInt(3, 5), comment: pick(REVIEW_COMMENTS) },
+        }
+      );
+    }
   }
 
-  // 4. 게시판 글
+  // 5. 게시판 글
   console.log("\n# 게시글");
   const existingTitles = new Set(
     (await fetchAll("/posts", member.token)).map((post) => post.title)
@@ -518,20 +634,22 @@ async function main() {
     });
   }
 
-  // 5. 게시판 댓글
-  // 운동러는 테스트 계정 글에 달아 테스트 계정 알림함에 새 댓글 알림이 쌓이게 하고,
-  // 테스트 계정은 다른 사람 글에 달아 '내가 쓴 댓글'이 보이게 한다.
-  console.log("\n# 댓글");
-  const posts = (await call("/posts?size=50", { token: member.token })).data
-    .filter((post) => !COMMENT_SKIP_TITLE.test(post.title));
+  // 6. 댓글·좋아요
+  //    운동러는 테스트 계정 글에 달아 테스트 계정 알림함에 새 댓글 알림이 쌓이게 하고,
+  //    테스트 계정은 다른 사람 글에 달아 '내가 쓴 댓글'이 보이게 한다.
+  console.log("\n# 댓글·좋아요");
+  const posts = (
+    await call("/posts?size=50", { token: member.token })
+  ).data.filter((post) => !COMMENT_SKIP_TITLE.test(post.title));
   const authorIdOf = (post) => post.author?.id ?? post.authorId;
   const myPosts = posts.filter((post) => authorIdOf(post) === me.id);
   const otherPosts = posts.filter((post) => authorIdOf(post) !== me.id);
+  const postsFor = (account) =>
+    account === member || myPosts.length === 0 ? otherPosts : myPosts;
 
   for (let i = 0; i < COMMENTS_PER_RUN; i++) {
     const commenter = pick([member, ...helpers]);
-    const isMember = commenter === member;
-    const post = pick(isMember || myPosts.length === 0 ? otherPosts : myPosts);
+    const post = pick(postsFor(commenter));
     if (!post) continue;
     await write(
       `${commenter.name} → "${post.title}" 댓글`,
@@ -544,11 +662,25 @@ async function main() {
     );
   }
 
-  // 6. 보관 범위보다 오래된 다짐 지우기 (이 스크립트가 만든 것만)
+  // 좋아요: 최근 글 위주로 (이미 누른 글이면 409라 건너뜀)
+  const recentPosts = posts.slice(0, 10);
+  for (const liker of [member, ...helpers]) {
+    const candidates = shuffle(
+      postsFor(liker).filter((post) => recentPosts.includes(post))
+    );
+    for (const post of candidates.slice(0, LIKES_PER_ACCOUNT)) {
+      await tryWrite(
+        `${liker.name} → "${post.title}" 좋아요`,
+        `/posts/${post.id}/like`,
+        { token: liker.token, method: "POST" }
+      );
+    }
+  }
+
+  // 7. 보관 범위보다 오래된 다짐 지우기 (이 스크립트가 만든 것만)
   console.log(`\n# 오래된 다짐 정리 (${keepFromKey} 이전)`);
   const tokenByUserId = new Map();
-  for (const account of [admin, member, ...helpers]) {
-    if (!account.token) continue;
+  for (const account of [admin, member, ...activeHelpers]) {
     const user = await call("/users/me", { token: account.token });
     tokenByUserId.set(user.id, account.token);
   }
@@ -564,6 +696,32 @@ async function main() {
       `${kstDateKey(meeting.dateTime)} ${meeting.name} 삭제`,
       `/meetings/${meeting.id}`,
       { token: tokenByUserId.get(meeting.hostId), method: "DELETE" }
+    );
+  }
+
+  // 8. 테스트 계정 알림 정리
+  //    '모임 삭제' 알림(위 정리로 생기는 것 포함)과 NOTIFICATION_KEEP_DAYS일보다 오래된 알림을 지워
+  //    알림함에 최근 개설 확정·댓글 알림만 남게 한다
+  console.log("\n# 테스트 계정 알림 정리");
+  const notifications = await fetchAll("/notifications", member.token);
+  const notificationCutoff = new Date(
+    now.getTime() - NOTIFICATION_KEEP_DAYS * DAY
+  );
+  const staleNotifications = notifications.filter(
+    (n) =>
+      n.type === "MEETING_DELETED" ||
+      !n.createdAt ||
+      new Date(n.createdAt) < notificationCutoff
+  );
+  console.log(
+    `알림 ${notifications.length}개 중 ${staleNotifications.length}개 삭제`
+  );
+  for (const notification of staleNotifications) {
+    await tryWrite(
+      `  └ ${notification.type} ${notification.createdAt?.slice(0, 10) ?? ""} 삭제`,
+      `/notifications/${notification.id}`,
+      { token: member.token, method: "DELETE" },
+      { quiet: true }
     );
   }
 
