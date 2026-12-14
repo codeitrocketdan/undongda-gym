@@ -1,18 +1,20 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import {
   addMonths,
   addWeeks,
-  differenceInCalendarWeeks,
   endOfMonth,
   endOfWeek,
   format,
   startOfMonth,
   startOfWeek,
 } from "@/shared/lib/date";
-import { useMemo, useState } from "react";
 
+// 월간: 이번 달 기준 앞뒤 2달
 const MAX_RANGE = 2;
+// 주간: 이번 주 기준 앞뒤 4주
+export const WEEK_RANGE = 4;
 
 type CalendarType = "week" | "month";
 
@@ -23,31 +25,11 @@ export function useCalendar(TODAY: Date, type: CalendarType = "week") {
       : startOfMonth(TODAY);
   }, [TODAY, type]);
 
-  const { prevRange, nextRange, initialActiveIndex } = useMemo(() => {
-    if (type === "month") {
-      return {
-        prevRange: MAX_RANGE,
-        nextRange: MAX_RANGE,
-        initialActiveIndex: MAX_RANGE,
-      };
-    }
-
-    const monthStart = startOfMonth(TODAY);
-    const monthEnd = endOfMonth(TODAY);
-
-    const prevRange = Math.abs(
-      differenceInCalendarWeeks(initialStart, monthStart, { weekStartsOn: 0 })
-    );
-    const nextRange = Math.abs(
-      differenceInCalendarWeeks(monthEnd, initialStart, { weekStartsOn: 0 })
-    );
-
-    return {
-      prevRange,
-      nextRange,
-      initialActiveIndex: prevRange,
-    };
-  }, [TODAY, initialStart, type]);
+  // 월이 바뀌어도 끊기지 않게, 오늘이 속한 주(월) 기준으로 앞뒤 같은 수만큼 보여준다
+  const range = type === "week" ? WEEK_RANGE : MAX_RANGE;
+  const prevRange = range;
+  const nextRange = range;
+  const initialActiveIndex = range;
 
   const calendarSlides = useMemo(() => {
     const slides = [];

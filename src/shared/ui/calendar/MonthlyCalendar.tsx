@@ -1,9 +1,9 @@
 "use client";
 
-import { DATE_FORMAT, format, isSameMonth } from "@/shared/lib/date";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import type { Swiper as SwiperType } from "swiper";
+import { DATE_FORMAT, format, isSameMonth } from "@/shared/lib/date";
 import "swiper/css";
 import { Swiper, SwiperSlide } from "swiper/react";
 
@@ -39,6 +39,7 @@ export default function MonthlyCalendar({
   const pickerType = "month";
   const swiperRef = useRef<SwiperType | null>(null);
   const [today] = useState(() => new Date());
+  const todayKey = format(today, DATE_FORMAT.DATE);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
   const {
@@ -132,10 +133,15 @@ export default function MonthlyCalendar({
                       className={`w-full ${isCurrentMonth ? "opacity-100" : "opacity-25"}`}
                     >
                       <DayItem
-                        day={{ date, dateKey, dayNumber: format(date, DATE_FORMAT.DAY) }}
+                        day={{
+                          date,
+                          dateKey,
+                          dayNumber: format(date, DATE_FORMAT.DAY),
+                        }}
                         isSelected={selectedDateKey === dateKey}
                         isDone={isDone}
                         isReserved={isReserved}
+                        isToday={dateKey === todayKey}
                         onSelect={handleDaySelect}
                         pickerType={pickerType}
                       />

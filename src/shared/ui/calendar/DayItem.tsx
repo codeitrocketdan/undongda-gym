@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/shared/lib/cn";
 
 type DayItemProps = {
   day: {
@@ -10,6 +11,7 @@ type DayItemProps = {
   isSelected: boolean;
   isDone: boolean;
   isReserved: boolean;
+  isToday?: boolean;
 
   onSelect: (date: Date) => void;
   pickerType: string;
@@ -20,9 +22,17 @@ function DayItem({
   isSelected,
   isDone,
   isReserved,
+  isToday = false,
   onSelect,
   pickerType,
 }: DayItemProps) {
+  // 오늘: 동그란 테두리 (완료한 날이면 파란 원 바깥에 테두리)
+  const todayClass = isToday
+    ? isDone
+      ? "ring-2 ring-blue-300 ring-offset-1"
+      : "border-2 border-blue-500 font-bold text-blue-600"
+    : "";
+
   return (
     <button
       type="button"
@@ -40,9 +50,12 @@ function DayItem({
           />
         )}
         <div
-          className={`h-8 w-8 rounded-full p-1.5 text-center text-gray-600 ${
-            isDone ? "bg-blue-500 font-bold text-white" : ""
-          }`}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-full text-center text-gray-600",
+            isDone && "bg-blue-500 font-bold text-white",
+            todayClass
+          )}
+          aria-current={isToday ? "date" : undefined}
         >
           {day.dayNumber}
         </div>

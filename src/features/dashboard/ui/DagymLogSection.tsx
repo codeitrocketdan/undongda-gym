@@ -1,11 +1,11 @@
 "use client";
 
+import { CalendarCheck } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useJoinedMeetings } from "@/entities/meeting/lib/useJoinedMeetings";
 import { format } from "@/shared/lib/date";
 import { MonthlyCalendar, WeeklyCalendar } from "@/shared/ui/calendar";
 import { Modal, useModal } from "@/shared/ui/modal";
-import { CalendarCheck } from "lucide-react";
-import { useMemo, useState } from "react";
 import DagymBottomSheet from "./DagymBottomSheet";
 import DagymDetailPanel from "./DagymDetailPanel";
 
@@ -45,23 +45,22 @@ export default function MainContent() {
   );
 
   return (
-    <div className="relative mb-5 w-full">
-      <div className="mb-6 flex items-center justify-end px-6">
-        <div className="mr-1 flex items-center gap-3">
-          <button
-            onClick={modal.open}
-            aria-label="월간 달력 열기"
-            className="cursor-pointer"
-          >
-            <CalendarCheck size={28} />
-          </button>
-        </div>
-      </div>
-
+    <div className="mb-5 w-full px-6">
       <WeeklyCalendar
         completedDays={completedDays}
         reservedDays={reservedDays}
         onDateClick={(key) => setWeeklySelectedKey(key)}
+        headerAction={
+          <button
+            type="button"
+            onClick={modal.open}
+            aria-label="월간 달력 열기"
+            // flex: 아이콘(svg)이 글자 기준선에 붙어 아래로 처지지 않게
+            className="flex cursor-pointer items-center justify-center rounded-full p-1 text-gray-700 hover:bg-gray-100"
+          >
+            <CalendarCheck size={26} />
+          </button>
+        }
       />
 
       {weeklySelectedKey && (
