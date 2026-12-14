@@ -8,8 +8,9 @@ describe("캘린더가 화면에 올바르게 표시되는지 테스트", () => 
   test("고정된 오늘 날짜(6월 9일) 기준으로 요일 라벨과 달력 헤더가 올바르게 뜬다", () => {
     render(<WeeklyCalendar today={FIXED_DATE} />);
 
-    const headerTitle = screen.getByText("6월 다짐 기록");
-    expect(headerTitle).toBeInTheDocument();
+    expect(screen.getByText("다짐 기록")).toBeInTheDocument();
+    // 6월 7일(일)~13일(토) 주 → 수요일(10일) 기준 6월 2주차
+    expect(screen.getByText("6월 2주차")).toBeInTheDocument();
 
     const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
     weekdays.forEach((day) => {
@@ -72,20 +73,27 @@ describe("useCalendar 훅 테스트", () => {
       expect(result.current.calendarSlides[0].id).toContain("2026-");
     });
 
-    test("6월 둘째주 기준 - 앞 1주, 뒤 3주로 총 5개 슬라이드가 생성되고, 초기 인덱스는 1이어야한다.", () => {
+    test("이번 주 기준 앞뒤 4주로 총 9개 슬라이드가 생성되고, 초기 인덱스는 4(이번 주)여야 한다", () => {
       const { result } = renderHook(() => useCalendar(FIXED_DATE, "week"));
 
-      expect(result.current.calendarSlides).toHaveLength(5);
-      expect(result.current.activeIndex).toBe(1);
+      expect(result.current.calendarSlides).toHaveLength(9);
+      expect(result.current.activeIndex).toBe(4);
+      expect(result.current.calendarSlides[4].baseDate).toEqual(
+        new Date(2026, 5, 7)
+      );
     });
 
-    test("6월 마지막 주(6월 30일) 기준 - 초기 인덱스가 마지막 인덱스여야 한다", () => {
+    test("월말(6월 30일)이어도 달에서 끊기지 않고 다음 달 주로 넘어갈 수 있어야 한다", () => {
       const targetDate = new Date(2026, 5, 30);
       const { result } = renderHook(() => useCalendar(targetDate, "week"));
 
-      expect(result.current.calendarSlides).toHaveLength(5);
+      expect(result.current.calendarSlides).toHaveLength(9);
       expect(result.current.activeIndex).toBe(4);
-      expect(result.current.canMoveNext).toBe(false);
+      expect(result.current.canMoveNext).toBe(true);
+      // 마지막 슬라이드는 7월 26일(일)에 시작하는 주
+      expect(result.current.calendarSlides[8].baseDate).toEqual(
+        new Date(2026, 6, 26)
+      );
     });
 
     test("선택된 날짜(selectedDate)의 초기값은 주입된 오늘 날짜와 같아야 한다", () => {

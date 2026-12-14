@@ -8,8 +8,13 @@ interface BottomSheetProps {
 }
 
 export default function BottomSheet({ onClose, children }: BottomSheetProps) {
-  const { dragY, handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel } =
-    useSwipeToClose(onClose);
+  const {
+    dragY,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd,
+    handleTouchCancel,
+  } = useSwipeToClose(onClose);
 
   return (
     <>
@@ -23,7 +28,7 @@ export default function BottomSheet({ onClose, children }: BottomSheetProps) {
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
-        className="fixed right-0 bottom-0 left-0 z-50 rounded-t-2xl bg-white px-5 pt-3 pb-8 shadow-xl"
+        className="fixed right-0 bottom-0 left-0 z-50 mx-auto max-w-lg rounded-t-2xl bg-white px-5 pt-3 pb-8 shadow-xl"
       >
         <div className="mb-3 flex justify-center">
           <div className="h-1 w-10 rounded-full bg-gray-200" />

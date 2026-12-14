@@ -1,7 +1,7 @@
 "use client";
-import { ErrorModal, Modal } from "@/shared/ui/modal";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import { ErrorModal, Modal } from "@/shared/ui/modal";
 import { CAPACITY_MIN, DAGYM_STEP, TOTAL_STEPS } from "../constants";
 import { DagymFormData } from "../model/types";
 import { useCreateDagym } from "../model/useCreateDagym";
@@ -13,11 +13,18 @@ import StepButtons from "./StepButtons";
 
 interface useModalTypeProps {
   onClose: () => void;
+  onCreated?: () => void;
 }
 
-export default function CreateDagymForm({ onClose }: useModalTypeProps) {
+export default function CreateDagymForm({
+  onClose,
+  onCreated,
+}: useModalTypeProps) {
   const [step, setStep] = useState(1);
-  const { onSubmit, errorMessage, clearError } = useCreateDagym(onClose);
+  const { onSubmit, errorMessage, clearError } = useCreateDagym(() => {
+    onClose();
+    onCreated?.();
+  });
 
   const methods = useForm<DagymFormData>({
     defaultValues: {

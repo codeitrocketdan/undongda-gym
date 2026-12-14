@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { getNextDagym } from "@/entities/meeting/lib/getNextDagym";
 import { useJoinedMeetings } from "@/entities/meeting/lib/useJoinedMeetings";
-import bgCharacter from "@/shared/assets/images/bg_character.png";
+import characterDumbbell from "@/shared/assets/images/character_dumbbell.png";
 import { DATE_FORMAT, format } from "@/shared/lib/date";
 import { formatRegion } from "@/shared/lib/formatRegion";
 import Skeleton from "@/shared/ui/skeleton/Skeleton";
@@ -23,15 +23,18 @@ export default function ReservationCard({ isLogin }: { isLogin: boolean }) {
 
   return (
     <div className="inner">
-      <div className="relative w-full rounded-xl bg-white p-6 pr-18 shadow-lg">
+      {/* 오른쪽에 캐릭터가 서 있는 자리만큼 글자 영역을 비워 둠 (PC는 캐릭터가 없어 기본 여백) */}
+      <div className="xs:pr-30 relative w-full rounded-xl bg-white p-6 pr-24 shadow-lg lg:pr-6">
+        {/* 캐릭터 전체가 보이게 오른쪽 아래에 세움 (272x288 원본을 줄여 표시)
+            PC는 왼쪽 배너에도 캐릭터가 있어 산만하지 않도록 숨김 */}
         <Image
-          src={bgCharacter}
+          src={characterDumbbell}
           alt=""
-          width={81}
-          height={80}
+          width={83}
+          height={88}
           preload
           fetchPriority="high"
-          className="pointer-events-none absolute right-0 bottom-0 rounded-br-xl"
+          className="xs:right-4 xs:h-22 pointer-events-none absolute right-3 bottom-3 h-18 w-auto lg:hidden"
         />
         <div className="mb-2 flex items-center gap-2">
           <span className="text-sm font-black text-gray-800">예약된 다짐</span>
@@ -59,7 +62,7 @@ export default function ReservationCard({ isLogin }: { isLogin: boolean }) {
 function ReservationCardSkeleton() {
   return (
     <div className="inner">
-      <div className="w-full rounded-xl bg-white p-6 pr-18 shadow-lg">
+      <div className="xs:pr-30 w-full rounded-xl bg-white p-6 pr-24 shadow-lg lg:pr-6">
         <div className="mb-2 flex items-center gap-2">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-6 w-14 rounded-xl" />

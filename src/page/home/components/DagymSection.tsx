@@ -38,7 +38,8 @@ export default function DagymSection() {
 
   return (
     <section className="inner">
-      <MeetingCategoryTabs />
+      {/* 위의 배너·다짐 기록과 다른 영역으로 보이도록 위 여백을 더 둠 */}
+      <MeetingCategoryTabs className="mt-6 md:mt-10" />
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <PillTabs
           key={`${tab}-${selectedCategoryValue}`}
