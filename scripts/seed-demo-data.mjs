@@ -74,7 +74,8 @@ const OPEN_COMPANIONS = { min: 0, max: 2 };
 const FAVORITE_TARGET = 4;
 const FAVORITES_PER_RUN = 2;
 // 테스트 계정 후기: 한 번 실행 상한, 방문자가 직접 써 보도록 남겨 둘 최근 다짐 수
-const REVIEW_LIMIT = 5;
+// (매주 7개씩 끝나므로 상한이 그보다 커야 안 쓴 후기가 쌓이지 않는다)
+const REVIEW_LIMIT = 10;
 const KEEP_UNREVIEWED = 2;
 // 운동러 한 명이 한 번 실행에 남길 후기 수
 const HELPER_REVIEW_LIMIT = 2;
@@ -588,13 +589,17 @@ async function main() {
     );
   }
   for (const helper of activeHelpers) {
+    // API의 reviewed=false 조건은 무시되므로 isReviewed로 직접 거른다
     const toReview = (
-      await fetchAll(
-        "/users/me/meetings?completed=true&reviewed=false",
-        helper.token
-      )
+      await fetchAll("/users/me/meetings?completed=true", helper.token)
     )
-      .filter((m) => !m.canceledAt && TEMPLATE_NAME.test(m.name))
+      .filter(
+        (m) =>
+          m.isCompleted &&
+          !m.isReviewed &&
+          !m.canceledAt &&
+          TEMPLATE_NAME.test(m.name)
+      )
       .slice(0, HELPER_REVIEW_LIMIT);
     for (const meeting of toReview) {
       await tryWrite(
