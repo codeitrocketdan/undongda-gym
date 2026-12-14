@@ -8,8 +8,8 @@ export default function ModalFooter({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        "modal-footer flex justify-between gap-2",
-        size === "sm" ? "mt-8" : "mt-14"
+        "modal-footer flex shrink-0 justify-between gap-2",
+        size === "sm" ? "mt-8" : "xs:mt-14 mt-6"
       )}
     >
       {children}

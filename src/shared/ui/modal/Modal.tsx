@@ -69,7 +69,7 @@ const Modal = ({
           }}
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl bg-white",
+            "flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-xl bg-white",
             SIZE_CLASSES[size]
           )}
         >
