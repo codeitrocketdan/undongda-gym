@@ -15,10 +15,7 @@ const LoginModal = dynamic(() => import("@/shared/ui/modal/LoginModal"), {
 export default function CreateDagym({ isLogin }: { isLogin: boolean }) {
   const modal = useModal();
   const loginModal = useModal();
-  const { tab } = useMeetingCategoryTab();
-
-  const canCreate = tab === "다모여짐";
-  if (!canCreate) return null;
+  const { setTab } = useMeetingCategoryTab();
 
   const handleOpenModal = () => {
     if (!isLogin) {
@@ -31,7 +28,13 @@ export default function CreateDagym({ isLogin }: { isLogin: boolean }) {
   return (
     <>
       <CreateButton onClick={handleOpenModal}>다짐 만들기</CreateButton>
-      {modal.isOpen && <CreateDagymForm onClose={modal.close} />}
+      {modal.isOpen && (
+        <CreateDagymForm
+          onClose={modal.close}
+          // 회원이 만드는 다짐은 모두 다모여짐이라, 만든 뒤 그 탭으로 옮겨 바로 보이게 함
+          onCreated={() => setTab("다모여짐")}
+        />
+      )}
       {loginModal.isOpen && <LoginModal onClose={loginModal.close} />}
     </>
   );
