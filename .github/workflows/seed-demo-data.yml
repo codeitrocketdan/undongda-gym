@@ -1,0 +1,38 @@
+name: Seed Demo Data
+
+# 둘러보기용 데이터(다음 2달까지 매일 다짐, 테스트 계정 매일 참여·후기, 게시글·댓글)를 매주 채우고 지난 2달보다 오래된 데이터는 지운다.
+# 필요한 저장소 시크릿: SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_MEMBER_EMAIL, SEED_MEMBER_PASSWORD, SEED_HELPER_PASSWORD
+on:
+  schedule:
+    # 매주 월요일 00:00 UTC (한국 시간 09:00)
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "반영하지 않고 할 일만 출력"
+        type: boolean
+        default: false
+
+jobs:
+  seed:
+    # Vercel에 배포되는 개인 포크에서만 실행 (팀 저장소에는 시크릿이 없음)
+    if: github.repository == 'handy-o/undongda-gym'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Seed
+        run: node scripts/seed-demo-data.mjs
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_MEMBER_EMAIL: ${{ secrets.SEED_MEMBER_EMAIL }}
+          SEED_MEMBER_PASSWORD: ${{ secrets.SEED_MEMBER_PASSWORD }}
+          SEED_HELPER_PASSWORD: ${{ secrets.SEED_HELPER_PASSWORD }}
