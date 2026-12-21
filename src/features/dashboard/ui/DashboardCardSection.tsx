@@ -13,17 +13,22 @@ export default function DashboardCardSection({
 }: {
   isLogin: boolean;
 }) {
-  const { data: completedMeetings = [], isLoading } = useJoinedMeetings(
-    isLogin,
-    {
-      select: (res) =>
-        res.data.filter((dagym) => dagym.isCompleted && !!dagym.confirmedAt),
-    }
-  );
+  const {
+    data: completedMeetings = [],
+    isLoading,
+    isError,
+  } = useJoinedMeetings(isLogin, {
+    select: (res) =>
+      res.data.filter((dagym) => dagym.isCompleted && !!dagym.confirmedAt),
+  });
 
-  const streak = calculateStreak(completedMeetings);
-  const thisMonthCount = calculateThisMonthCount(completedMeetings);
-  const totalHours = calculateTotalHours(completedMeetings);
+  // 불러오기 실패 시 0을 보여주면 "기록이 없는 계정"으로 오해하므로 "-"로 표시하고 단위는 숨김
+  // (안내 문구와 다시 시도 버튼은 위의 예약 카드 자리에 있음)
+  const streak = isError ? "-" : calculateStreak(completedMeetings);
+  const thisMonthCount = isError
+    ? "-"
+    : calculateThisMonthCount(completedMeetings);
+  const totalHours = isError ? "-" : calculateTotalHours(completedMeetings);
 
   if (isLoading) {
     return (
@@ -41,21 +46,21 @@ export default function DashboardCardSection({
         type="streak"
         title="연속 다짐"
         value={streak}
-        unit="일 째"
+        unit={isError ? "" : "일 째"}
       />
 
       <DashboardCard
         type="count"
         title="다짐 횟수"
         value={thisMonthCount}
-        unit="회"
+        unit={isError ? "" : "회"}
       />
 
       <DashboardCard
         type="time"
         title="다짐 시간"
         value={totalHours}
-        unit="시간"
+        unit={isError ? "" : "시간"}
       />
     </div>
   );

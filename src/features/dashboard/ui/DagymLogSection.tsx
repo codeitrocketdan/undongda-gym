@@ -15,7 +15,7 @@ export default function MainContent() {
     null
   );
 
-  const { data: dagyms = [] } = useJoinedMeetings(true, {
+  const { data: dagyms = [], isError } = useJoinedMeetings(true, {
     select: (res) => res.data,
   });
 
@@ -49,7 +49,10 @@ export default function MainContent() {
       <WeeklyCalendar
         completedDays={completedDays}
         reservedDays={reservedDays}
-        onDateClick={(key) => setWeeklySelectedKey(key)}
+        // 불러오기 실패 중에는 날짜를 눌러도 "다짐 없음"으로 보이지 않도록 상세를 열지 않음
+        onDateClick={(key) => {
+          if (!isError) setWeeklySelectedKey(key);
+        }}
         headerAction={
           <button
             type="button"
@@ -62,6 +65,13 @@ export default function MainContent() {
           </button>
         }
       />
+
+      {/* 기록이 없는 것과 구분되도록 실패를 알려줌 (다시 시도 버튼은 위의 예약 카드 자리에 있음) */}
+      {isError && (
+        <p className="mt-2 text-center text-sm text-gray-500">
+          기록을 불러오지 못해 달력에 표시할 수 없어요
+        </p>
+      )}
 
       {weeklySelectedKey && (
         <DagymBottomSheet
