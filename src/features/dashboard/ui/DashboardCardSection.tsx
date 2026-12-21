@@ -13,10 +13,13 @@ export default function DashboardCardSection({
 }: {
   isLogin: boolean;
 }) {
-  const { data: completedMeetings = [], isLoading } = useJoinedMeetings(isLogin, {
-    select: (res) =>
-      res.data.filter((dagym) => dagym.isCompleted && !!dagym.confirmedAt),
-  });
+  const { data: completedMeetings = [], isLoading } = useJoinedMeetings(
+    isLogin,
+    {
+      select: (res) =>
+        res.data.filter((dagym) => dagym.isCompleted && !!dagym.confirmedAt),
+    }
+  );
 
   const streak = calculateStreak(completedMeetings);
   const thisMonthCount = calculateThisMonthCount(completedMeetings);
@@ -58,14 +61,16 @@ export default function DashboardCardSection({
   );
 }
 
+// 실제 카드(DashboardCard)와 같은 배치로 맞춤
+// (최소 너비 240px를 3개 두면 모바일에서 화면 밖으로 밀려 페이지가 옆으로 넓어짐)
 function DashboardCardSkeleton() {
   return (
-    <div className="flex min-w-[240px] flex-1 items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5">
-      <Skeleton className="h-10 w-10 rounded-xl" />
+    <div className="xs:flex-row flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-2 shadow-xs md:gap-4 md:p-4 lg:flex-col lg:items-start lg:gap-2">
+      <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
 
-      <div className="flex flex-1 flex-col gap-2">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-7 w-24" />
+      <div className="flex w-full min-w-0 flex-col items-center gap-2 xs:items-start">
+        <Skeleton className="h-4 w-full max-w-16" />
+        <Skeleton className="h-7 w-full max-w-24" />
       </div>
     </div>
   );
