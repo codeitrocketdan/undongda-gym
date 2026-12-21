@@ -37,8 +37,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Logout Error", error);
 
-    // 백엔드 무효화에 실패해도 이 브라우저에서는 로그아웃되도록 쿠키는 지운다
-    // (남겨 두면 화면은 로그인 상태로 남고 다시 로그아웃할 수도 없음)
+    // 백엔드 실패해도 브라우저 쿠키는 삭제
     await clearAuthCookies();
 
     // 백엔드 서버 에러 핸들링

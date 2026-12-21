@@ -33,7 +33,7 @@ export default function ProfileSection() {
   }
 
   return (
-    // pb-10: 모바일에서 오른쪽 아래 "로그아웃"이 이메일과 겹치지 않도록 아래 공간을 비워 둠
+    // pb-10: 로그아웃 버튼 자리
     <div className="gradient-blue-light relative flex flex-row gap-4 rounded-2xl border border-blue-300 p-4 pb-10 md:gap-6 md:rounded-3xl md:p-6 lg:flex-col lg:items-center lg:justify-center lg:gap-4 lg:px-10 lg:py-8">
       <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white md:h-28 md:w-28">
         {profile.image ? (
@@ -47,7 +47,7 @@ export default function ProfileSection() {
           <Image src={avatar} alt="기본 이미지" fill className="object-cover" />
         )}
       </div>
-      {/* min-w-0 + break-all: 긴 이메일이 카드 밖으로 나가지 않고 줄바꿈되게 */}
+      {/* 긴 이메일 줄바꿈 */}
       <div className="flex min-w-0 flex-col justify-center lg:items-center">
         <div className="px-3 py-1.5">
           <span className="md:text-lg-semibold text-base-semibold">

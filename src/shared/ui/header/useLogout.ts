@@ -12,7 +12,7 @@ export function useLogout() {
     try {
       await clientFetcher.post("/api/auth/logout");
     } catch (error) {
-      // 서버가 실패를 알려도 쿠키는 지워졌으므로 화면도 로그아웃 상태로 정리
+      // 실패해도 화면은 로그아웃 상태로 정리
       console.error(error);
     }
     resetFavoritesCount();

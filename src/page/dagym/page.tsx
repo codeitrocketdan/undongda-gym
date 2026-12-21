@@ -25,8 +25,7 @@ import DagymSection from "../home/components/DagymSection";
 
 const DagymPage = async () => {
   const cookieStore = await cookies();
-  // 쿠키가 있다고 로그인된 것은 아니므로(만료된 토큰이 남아 있을 수 있음) 1차 확인만 하고,
-  // 아래에서 내 다짐을 실제로 불러와 인증에 실패하면 비로그인 화면을 보여준다.
+  // 쿠키만으로 판단하지 않고, 아래 조회가 인증 실패하면 비로그인 처리
   const hasToken =
     !!cookieStore.get("accessToken")?.value ||
     !!cookieStore.get("refreshToken")?.value;
@@ -42,8 +41,7 @@ const DagymPage = async () => {
         queryFn: fetchJoinedMeetings,
       });
     } catch (error) {
-      // 인증 실패면 비로그인으로 처리. 그 밖의 오류(서버 장애 등)는 로그인 화면을 유지하고
-      // 클라이언트에서 다시 불러오게 둔다.
+      // 401/403만 비로그인 처리 (그 외 오류는 클라이언트에서 재시도)
       if (
         error instanceof ApiError &&
         (error.status === 401 || error.status === 403)

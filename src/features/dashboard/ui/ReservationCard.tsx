@@ -22,8 +22,7 @@ export default function ReservationCard({ isLogin }: { isLogin: boolean }) {
   const nextDagym = getNextDagym(dagyms);
 
   if (isLoading) return <ReservationCardSkeleton />;
-  // 불러오기 실패를 "예약 없음"과 구분해서 알려줌.
-  // 통계·캘린더도 같은 요청을 쓰므로 여기 버튼 하나로 함께 다시 불러온다.
+  // 실패 시 안내 (통계·달력과 같은 요청이라 함께 다시 불러옴)
   if (isError)
     return (
       <ReservationCardError isRetrying={isFetching} onRetry={() => refetch()} />

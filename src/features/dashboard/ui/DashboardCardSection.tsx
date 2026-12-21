@@ -22,8 +22,7 @@ export default function DashboardCardSection({
       res.data.filter((dagym) => dagym.isCompleted && !!dagym.confirmedAt),
   });
 
-  // 불러오기 실패 시 0을 보여주면 "기록이 없는 계정"으로 오해하므로 "-"로 표시하고 단위는 숨김
-  // (안내 문구와 다시 시도 버튼은 위의 예약 카드 자리에 있음)
+  // 실패 시 0 대신 "-" 표시
   const streak = isError ? "-" : calculateStreak(completedMeetings);
   const thisMonthCount = isError
     ? "-"
@@ -66,8 +65,7 @@ export default function DashboardCardSection({
   );
 }
 
-// 실제 카드(DashboardCard)와 같은 배치로 맞춤
-// (최소 너비 240px를 3개 두면 모바일에서 화면 밖으로 밀려 페이지가 옆으로 넓어짐)
+// 실제 카드(DashboardCard)와 같은 배치
 function DashboardCardSkeleton() {
   return (
     <div className="xs:flex-row flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-2 shadow-xs md:gap-4 md:p-4 lg:flex-col lg:items-start lg:gap-2">

@@ -36,8 +36,7 @@ export async function GET() {
 
   // accessToken 만료 시 (401) 재갱신 및 재요청 로직
   if (response.status === 401) {
-    // refreshToken이 없으면 재발급할 수 없으므로 남은 만료 토큰을 지워 비로그인 상태로 정리
-    // (남겨 두면 서버 화면은 로그인으로, 헤더는 비로그인으로 보여 서로 어긋남)
+    // 재발급 불가: 만료 토큰 쿠키 삭제
     if (!refreshToken) {
       await clearAuthCookies();
       return NextResponse.json(
@@ -60,7 +59,7 @@ export async function GET() {
       );
 
       if (!refreshResponse.ok) {
-        // 토큰이 거절된 경우(4xx)만 지움. 백엔드 장애(5xx)일 때는 로그인 상태를 유지
+        // 4xx(토큰 거절)만 삭제, 5xx는 유지
         if (refreshResponse.status >= 400 && refreshResponse.status < 500) {
           console.log("리프레시 토큰도 만료되어 쿠키를 삭제합니다.");
           await clearAuthCookies();
@@ -97,7 +96,7 @@ export async function GET() {
 
       nextResponse.cookies.set("accessToken", data.accessToken, {
         ...COOKIE_OPTIONS,
-        // maxAge는 초 단위 (15분). 1000을 곱하면 약 10일이 되어 만료된 토큰이 쿠키에 남는다
+        // 15분 (초 단위)
         maxAge: 60 * 15,
       });
 
