@@ -1,14 +1,13 @@
-import { serverFetcher } from "@/shared/api/serverFetcher";
-import { ApiError } from "@/shared/api/types";
-import { clearAuthCookies } from "@/shared/lib/auth/cookies";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { serverFetcher } from "@/shared/api/serverFetcher";
+import { ApiError } from "@/shared/api/types";
+import { AUTH_HINT_COOKIE } from "@/shared/lib/auth/authHint";
+import { clearAuthCookies } from "@/shared/lib/auth/cookies";
 
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get("accessToken")?.value;
-
     const refreshToken = cookieStore.get("refreshToken")?.value;
 
     if (!refreshToken) {
@@ -18,6 +17,7 @@ export async function POST(request: Request) {
       );
       response.cookies.delete("accessToken");
       response.cookies.delete("refreshToken");
+      response.cookies.delete(AUTH_HINT_COOKIE);
       return response;
     }
 
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error("Logout Error", error);
+
+    // 백엔드 실패해도 브라우저 쿠키는 삭제
+    await clearAuthCookies();
 
     // 백엔드 서버 에러 핸들링
     if (error instanceof ApiError) {

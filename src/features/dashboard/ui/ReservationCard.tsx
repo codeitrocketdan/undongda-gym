@@ -1,19 +1,32 @@
 "use client";
+import { AlertCircle, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { getNextDagym } from "@/entities/meeting/lib/getNextDagym";
 import { useJoinedMeetings } from "@/entities/meeting/lib/useJoinedMeetings";
 import characterDumbbell from "@/shared/assets/images/character_dumbbell.png";
+import { cn } from "@/shared/lib/cn";
 import { DATE_FORMAT, format } from "@/shared/lib/date";
 import { formatRegion } from "@/shared/lib/formatRegion";
 import Skeleton from "@/shared/ui/skeleton/Skeleton";
 
 export default function ReservationCard({ isLogin }: { isLogin: boolean }) {
-  const { data: dagyms = [], isLoading } = useJoinedMeetings(isLogin, {
+  const {
+    data: dagyms = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useJoinedMeetings(isLogin, {
     select: (res) => res.data,
   });
   const nextDagym = getNextDagym(dagyms);
 
   if (isLoading) return <ReservationCardSkeleton />;
+  // 실패 시 안내 (통계·달력과 같은 요청이라 함께 다시 불러옴)
+  if (isError)
+    return (
+      <ReservationCardError isRetrying={isFetching} onRetry={() => refetch()} />
+    );
   if (!nextDagym) return null;
 
   const regionLabel =
@@ -54,6 +67,42 @@ export default function ReservationCard({ isLogin }: { isLogin: boolean }) {
             </span>
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ReservationCardError({
+  isRetrying,
+  onRetry,
+}: {
+  isRetrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="inner">
+      <div
+        role="alert"
+        className="flex w-full flex-col items-start gap-3 rounded-xl bg-white p-6 shadow-lg xs:flex-row xs:items-center xs:justify-between"
+      >
+        <div className="flex items-start gap-2">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+          <div>
+            <p className="text-base font-bold text-gray-900">
+              다짐 기록을 불러오지 못했어요
+            </p>
+            <p className="text-sm text-gray-500">잠시 후 다시 시도해 주세요</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={isRetrying}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-default disabled:opacity-60"
+        >
+          <RotateCw className={cn("h-4 w-4", isRetrying && "animate-spin")} />
+          {isRetrying ? "불러오는 중" : "다시 시도"}
+        </button>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import {
   DashboardCardSection,
   ReservationCard,
 } from "@/features/dashboard";
+import { ApiError } from "@/shared/api/types";
 import bannerMobile from "@/shared/assets/images/banner_360.png";
 import bannerSide from "@/shared/assets/images/banner_752x536.png";
 import bannerTablet from "@/shared/assets/images/banner_768.png";
@@ -24,16 +25,30 @@ import DagymSection from "../home/components/DagymSection";
 
 const DagymPage = async () => {
   const cookieStore = await cookies();
-  const isLogin = !!cookieStore.get("accessToken")?.value;
+  // 쿠키만으로 판단하지 않고, 아래 조회가 인증 실패하면 비로그인 처리
+  const hasToken =
+    !!cookieStore.get("accessToken")?.value ||
+    !!cookieStore.get("refreshToken")?.value;
+  let isLogin = hasToken;
 
   // ReservationCard가 클라이언트에서 fetch를 마친 뒤에야 LCP 이미지를 렌더링하던 문제를
   // 막기 위해, 서버에서 미리 데이터를 가져와 초기 HTML에 포함시킨다.
   const queryClient = new QueryClient();
-  if (isLogin) {
-    await queryClient.prefetchQuery({
-      queryKey: JOINED_MEETINGS_QUERY_KEY,
-      queryFn: fetchJoinedMeetings,
-    });
+  if (hasToken) {
+    try {
+      await queryClient.fetchQuery({
+        queryKey: JOINED_MEETINGS_QUERY_KEY,
+        queryFn: fetchJoinedMeetings,
+      });
+    } catch (error) {
+      // 401/403만 비로그인 처리 (그 외 오류는 클라이언트에서 재시도)
+      if (
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403)
+      ) {
+        isLogin = false;
+      }
+    }
   }
 
   return (

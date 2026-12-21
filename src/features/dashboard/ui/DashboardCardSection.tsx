@@ -13,14 +13,21 @@ export default function DashboardCardSection({
 }: {
   isLogin: boolean;
 }) {
-  const { data: completedMeetings = [], isLoading } = useJoinedMeetings(isLogin, {
+  const {
+    data: completedMeetings = [],
+    isLoading,
+    isError,
+  } = useJoinedMeetings(isLogin, {
     select: (res) =>
       res.data.filter((dagym) => dagym.isCompleted && !!dagym.confirmedAt),
   });
 
-  const streak = calculateStreak(completedMeetings);
-  const thisMonthCount = calculateThisMonthCount(completedMeetings);
-  const totalHours = calculateTotalHours(completedMeetings);
+  // 실패 시 0 대신 "-" 표시
+  const streak = isError ? "-" : calculateStreak(completedMeetings);
+  const thisMonthCount = isError
+    ? "-"
+    : calculateThisMonthCount(completedMeetings);
+  const totalHours = isError ? "-" : calculateTotalHours(completedMeetings);
 
   if (isLoading) {
     return (
@@ -38,34 +45,35 @@ export default function DashboardCardSection({
         type="streak"
         title="연속 다짐"
         value={streak}
-        unit="일 째"
+        unit={isError ? "" : "일 째"}
       />
 
       <DashboardCard
         type="count"
         title="다짐 횟수"
         value={thisMonthCount}
-        unit="회"
+        unit={isError ? "" : "회"}
       />
 
       <DashboardCard
         type="time"
         title="다짐 시간"
         value={totalHours}
-        unit="시간"
+        unit={isError ? "" : "시간"}
       />
     </div>
   );
 }
 
+// 실제 카드(DashboardCard)와 같은 배치
 function DashboardCardSkeleton() {
   return (
-    <div className="flex min-w-[240px] flex-1 items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5">
-      <Skeleton className="h-10 w-10 rounded-xl" />
+    <div className="xs:flex-row flex w-full min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-2 shadow-xs md:gap-4 md:p-4 lg:flex-col lg:items-start lg:gap-2">
+      <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
 
-      <div className="flex flex-1 flex-col gap-2">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-7 w-24" />
+      <div className="flex w-full min-w-0 flex-col items-center gap-2 xs:items-start">
+        <Skeleton className="h-4 w-full max-w-16" />
+        <Skeleton className="h-7 w-full max-w-24" />
       </div>
     </div>
   );

@@ -67,7 +67,8 @@ export default function UnderlineTabs({
           }}
           type="button"
           className={cn(
-            "text-sm-semibold flex-1 cursor-pointer px-8 py-2 whitespace-nowrap transition-colors duration-200 md:flex-none",
+            // 모바일은 여백을 줄여 탭이 화면 안에 들어가게
+            "text-sm-semibold flex-1 cursor-pointer px-2 py-2 whitespace-nowrap transition-colors duration-200 md:flex-none md:px-8",
             isActive(type.name)
               ? "text-blue-600"
               : "text-slate-600 hover:text-slate-800"
