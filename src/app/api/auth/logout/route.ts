@@ -1,14 +1,13 @@
-import { serverFetcher } from "@/shared/api/serverFetcher";
-import { ApiError } from "@/shared/api/types";
-import { clearAuthCookies } from "@/shared/lib/auth/cookies";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { serverFetcher } from "@/shared/api/serverFetcher";
+import { ApiError } from "@/shared/api/types";
+import { AUTH_HINT_COOKIE } from "@/shared/lib/auth/authHint";
+import { clearAuthCookies } from "@/shared/lib/auth/cookies";
 
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get("accessToken")?.value;
-
     const refreshToken = cookieStore.get("refreshToken")?.value;
 
     if (!refreshToken) {
@@ -18,6 +17,7 @@ export async function POST(request: Request) {
       );
       response.cookies.delete("accessToken");
       response.cookies.delete("refreshToken");
+      response.cookies.delete(AUTH_HINT_COOKIE);
       return response;
     }
 
@@ -36,6 +36,10 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     console.error("Logout Error", error);
+
+    // 백엔드 무효화에 실패해도 이 브라우저에서는 로그아웃되도록 쿠키는 지운다
+    // (남겨 두면 화면은 로그인 상태로 남고 다시 로그아웃할 수도 없음)
+    await clearAuthCookies();
 
     // 백엔드 서버 에러 핸들링
     if (error instanceof ApiError) {

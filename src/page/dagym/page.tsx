@@ -15,6 +15,7 @@ import {
   DashboardCardSection,
   ReservationCard,
 } from "@/features/dashboard";
+import { ApiError } from "@/shared/api/types";
 import bannerMobile from "@/shared/assets/images/banner_360.png";
 import bannerSide from "@/shared/assets/images/banner_752x536.png";
 import bannerTablet from "@/shared/assets/images/banner_768.png";
@@ -24,16 +25,32 @@ import DagymSection from "../home/components/DagymSection";
 
 const DagymPage = async () => {
   const cookieStore = await cookies();
-  const isLogin = !!cookieStore.get("accessToken")?.value;
+  // 쿠키가 있다고 로그인된 것은 아니므로(만료된 토큰이 남아 있을 수 있음) 1차 확인만 하고,
+  // 아래에서 내 다짐을 실제로 불러와 인증에 실패하면 비로그인 화면을 보여준다.
+  const hasToken =
+    !!cookieStore.get("accessToken")?.value ||
+    !!cookieStore.get("refreshToken")?.value;
+  let isLogin = hasToken;
 
   // ReservationCard가 클라이언트에서 fetch를 마친 뒤에야 LCP 이미지를 렌더링하던 문제를
   // 막기 위해, 서버에서 미리 데이터를 가져와 초기 HTML에 포함시킨다.
   const queryClient = new QueryClient();
-  if (isLogin) {
-    await queryClient.prefetchQuery({
-      queryKey: JOINED_MEETINGS_QUERY_KEY,
-      queryFn: fetchJoinedMeetings,
-    });
+  if (hasToken) {
+    try {
+      await queryClient.fetchQuery({
+        queryKey: JOINED_MEETINGS_QUERY_KEY,
+        queryFn: fetchJoinedMeetings,
+      });
+    } catch (error) {
+      // 인증 실패면 비로그인으로 처리. 그 밖의 오류(서버 장애 등)는 로그인 화면을 유지하고
+      // 클라이언트에서 다시 불러오게 둔다.
+      if (
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403)
+      ) {
+        isLogin = false;
+      }
+    }
   }
 
   return (
